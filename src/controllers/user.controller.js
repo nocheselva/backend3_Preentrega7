@@ -47,4 +47,12 @@ export class UserController {
       return res.status(error.statusCode || 500).json({ status: 'error', message: error.message });
     }
   }
+  static async uploadDocument(req, res, next) {
+    try {
+      const result = await userService.uploadDocument(req.params.uid, req.file, req.body?.docType);
+      return res.status(201).json({ status: 'success', payload: result });
+    } catch (error) {
+      return next(error);
+    }
+  }
 }

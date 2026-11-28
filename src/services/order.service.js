@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
-import { ORDER_PRIORITY, ORDER_STATUS } from '../constants/index.js';
+import { ORDER_PRIORITY, ORDER_STATUS, ORDER_RECEIPT_TYPES } from '../constants/index.js';
 import { OrderRepository } from '../repositories/order.repository.js';
+import { OrderModel } from '../models/order.model.js';
 import { UserModel } from '../models/user.model.js';
+import { AppError } from '../errors/app.error.js';
+import { removeUploadedFile, buildFileMetadata } from '../config/multer.config.js';
+import { logger } from '../config/logger.js';
 
 const orderRepository = new OrderRepository();
 
@@ -92,5 +96,74 @@ export class OrderService {
     }
 
     return updated;
+  }
+
+  async uploadReceipt(oid, file, rawDocType) {
+    if (!mongoose.Types.ObjectId.isValid(oid)) {
+      removeUploadedFile(file?.path);
+      throw new AppError({
+        message: 'ID de pedido inválido.',
+        httpStatus: 400,
+        code: 'INVALID_IDENTIFIER',
+        type: 'VALIDATION_ERROR',
+      });
+    }
+
+    if (!file) {
+      throw new AppError({
+        message: 'Debes adjuntar un comprobante en el campo "receipt".',
+        httpStatus: 400,
+        code: 'FILE_REQUIRED',
+        type: 'VALIDATION_ERROR',
+      });
+    }
+
+    const allowedReceipts = Object.values(ORDER_RECEIPT_TYPES);
+    const receiptType = rawDocType ? String(rawDocType).trim().toUpperCase() : ORDER_RECEIPT_TYPES.PAYMENT_RECEIPT;
+    if (!allowedReceipts.includes(receiptType)) {
+      removeUploadedFile(file.path);
+      throw new AppError({
+        message: `Tipo de comprobante inválido. Permitidos: ${allowedReceipts.join(', ')}.`,
+        httpStatus: 400,
+        code: 'INVALID_DOC_TYPE',
+        type: 'VALIDATION_ERROR',
+        details: { allowed: allowedReceipts },
+      });
+    }
+
+    const order = await OrderModel.findById(oid);
+    if (!order) {
+      removeUploadedFile(file.path);
+      throw new AppError({
+        message: 'Pedido no encontrado.',
+        httpStatus: 404,
+        code: 'ORDER_NOT_FOUND',
+        type: 'NOT_FOUND',
+      });
+    }
+
+    try {
+      const metadata = buildFileMetadata(file, receiptType);
+      order.receipts.push(metadata);
+      await order.save();
+
+      const savedReceipt = order.receipts[order.receipts.length - 1];
+      logger.info(`Comprobante (${receiptType}) asociado al pedido ${oid}: ${metadata.fileName}`);
+
+      return {
+        orderId: order._id,
+        receipt: savedReceipt,
+        receiptsCount: order.receipts.length,
+      };
+    } catch (err) {
+      removeUploadedFile(file.path);
+      logger.error(`Error al guardar comprobante para pedido ${oid}: ${err.message}`);
+      throw new AppError({
+        message: 'No se pudo registrar el comprobante en el pedido.',
+        httpStatus: 500,
+        code: 'FILE_SAVE_ERROR',
+        type: 'INTERNAL_ERROR',
+      });
+    }
   }
 }

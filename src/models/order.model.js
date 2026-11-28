@@ -1,6 +1,19 @@
 import mongoose from 'mongoose';
 import { ORDER_PRIORITY, ORDER_STATUS } from '../constants/index.js';
 
+const fileMetadataSchema = new mongoose.Schema(
+  {
+    originalName: { type: String, required: true, trim: true },
+    fileName: { type: String, required: true, trim: true },
+    path: { type: String, required: true, trim: true },
+    mimeType: { type: String, required: true, trim: true },
+    size: { type: Number, required: true, min: 0 },
+    docType: { type: String, required: true, trim: true },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: true }
+);
+
 const orderItemSchema = new mongoose.Schema(
   {
     productId: {
@@ -38,6 +51,10 @@ const orderSchema = new mongoose.Schema(
       type: String,
       enum: Object.values(ORDER_PRIORITY),
       default: ORDER_PRIORITY.MEDIUM,
+    },
+    receipts: {
+      type: [fileMetadataSchema],
+      default: [],
     },
   },
   {

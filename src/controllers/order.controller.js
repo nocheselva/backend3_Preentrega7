@@ -38,4 +38,13 @@ export class OrderController {
       return res.status(error.statusCode || 500).json({ status: 'error', message: error.message });
     }
   }
+
+  static async uploadReceipt(req, res, next) {
+    try {
+      const result = await orderService.uploadReceipt(req.params.oid, req.file, req.body?.docType);
+      return res.status(201).json({ status: 'success', payload: result });
+    } catch (error) {
+      return next(error);
+    }
+  }
 }

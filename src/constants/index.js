@@ -39,3 +39,18 @@ export const MOCK_COLLECTIONS = Object.freeze({
   DELIVERIES: 'deliveries',
   ALL: 'all',
 });
+
+export const USER_DOCUMENT_TYPES = Object.freeze({
+  DNI: 'DNI',
+  PASSPORT: 'PASSPORT',
+  DRIVER_LICENSE: 'DRIVER_LICENSE',
+  PROOF_OF_ADDRESS: 'PROOF_OF_ADDRESS',
+  OTHER: 'OTHER',
+});
+
+export const ORDER_RECEIPT_TYPES = Object.freeze({
+  PAYMENT_RECEIPT: 'PAYMENT_RECEIPT',
+  DELIVERY_PROOF: 'DELIVERY_PROOF',
+  INVOICE: 'INVOICE',
+  OTHER: 'OTHER',
+});
