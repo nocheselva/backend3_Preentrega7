@@ -1,19 +1,18 @@
-import 'dotenv/config';
 import app from './app.js';
+import { validateEnv } from './config/env.config.js';
 import { connectDB } from './config/db.config.js';
 import { logger } from './config/logger.js';
 
-const PORT = process.env.PORT || 8080;
-const MONGODB_URI = process.env.MONGODB_URI;
-
 const startServer = async () => {
   try {
-    await connectDB(MONGODB_URI);
+    const config = validateEnv();
+    config.warnings.forEach((msg) => logger.warning(msg));
 
-    app.listen(PORT, () => {
-      const env = process.env.NODE_ENV || 'development';
-      logger.info(`Servidor ShipNow escuchando en el puerto ${PORT}`);
-      logger.debug(`Entorno activo: ${env}`);
+    await connectDB(config.mongodbUri);
+
+    app.listen(config.port, () => {
+      logger.info(`Servidor ShipNow escuchando en el puerto ${config.port}`);
+      logger.debug(`Entorno activo: ${config.nodeEnv}`);
     });
   } catch (error) {
     logger.fatal(`Falla crítica al iniciar el servidor: ${error.message}`);

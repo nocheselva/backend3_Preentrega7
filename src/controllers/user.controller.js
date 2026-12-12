@@ -5,7 +5,7 @@ const userService = new UserService();
 export class UserController {
   static async getAll(req, res) {
     try {
-      const users = await userService.getAllUsers();
+      const users = await userService.getAllUsers(req.query);
       return res.status(200).json({ status: 'success', payload: users });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ status: 'error', message: error.message });
@@ -47,6 +47,7 @@ export class UserController {
       return res.status(error.statusCode || 500).json({ status: 'error', message: error.message });
     }
   }
+
   static async uploadDocument(req, res, next) {
     try {
       const result = await userService.uploadDocument(req.params.uid, req.file, req.body?.docType);

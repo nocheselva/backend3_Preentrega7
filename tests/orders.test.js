@@ -16,11 +16,12 @@ async function createTestUser() {
 }
 
 describe('Orders API — /api/orders', () => {
-  it('GET /api/orders devuelve 200 y lista de pedidos', async () => {
-    const res = await request(app).get('/api/orders');
+  it('GET /api/orders devuelve 200 y lista paginada de pedidos', async () => {
+    const res = await request(app).get('/api/orders?page=1&limit=10');
     expect(res.status).to.equal(200);
     expect(res.body).to.have.property('status', 'success');
-    expect(res.body).to.have.property('payload').that.is.an('array');
+    expect(res.body.payload).to.have.property('items').that.is.an('array');
+    expect(res.body.payload).to.have.property('pagination').that.is.an('object');
   });
 
   it('POST /api/orders crea pedido válido y GET /api/orders/:oid lo consulta por ID', async () => {

@@ -1,11 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import { validateEnv } from '../src/config/env.config.js';
 import { connectDB } from '../src/config/db.config.js';
 import { UserModel } from '../src/models/user.model.js';
 import { OrderModel } from '../src/models/order.model.js';
 import { ProductModel } from '../src/models/product.model.js';
+
+const envTestPath = path.resolve(process.cwd(), '.env.test');
+if (fs.existsSync(envTestPath)) {
+  dotenv.config({ path: envTestPath });
+}
+dotenv.config();
 
 function cleanUploadsSubfolders() {
   const subfolders = ['users', 'orders'];
@@ -21,7 +28,11 @@ function cleanUploadsSubfolders() {
 
 before(async function () {
   this.timeout(20000);
-  await connectDB();
+  const config = validateEnv();
+  const uri = config.nodeEnv === 'test' && config.testMongodbUri
+    ? config.testMongodbUri
+    : config.mongodbUri;
+  await connectDB(uri);
 });
 
 afterEach(async function () {

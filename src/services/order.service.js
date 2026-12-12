@@ -5,13 +5,34 @@ import { OrderModel } from '../models/order.model.js';
 import { UserModel } from '../models/user.model.js';
 import { AppError } from '../errors/app.error.js';
 import { removeUploadedFile, buildFileMetadata } from '../config/multer.config.js';
+import { parsePaginationQuery, buildPaginatedResponse } from '../utils/pagination.js';
 import { logger } from '../config/logger.js';
 
 const orderRepository = new OrderRepository();
 
 export class OrderService {
-  async getAllOrders() {
-    return orderRepository.findAll();
+  async getAllOrders(query = {}) {
+    const { page, limit, skip } = parsePaginationQuery(query);
+    const filter = {};
+
+    if (query.status && Object.values(ORDER_STATUS).includes(query.status)) {
+      filter.status = query.status;
+    }
+
+    if (query.priority && Object.values(ORDER_PRIORITY).includes(query.priority)) {
+      filter.priority = query.priority;
+    }
+
+    if (typeof orderRepository.findPaginated === 'function') {
+      return orderRepository.findPaginated(filter, { skip, limit, page });
+    }
+
+    const [items, total] = await Promise.all([
+      OrderModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      OrderModel.countDocuments(filter),
+    ]);
+
+    return buildPaginatedResponse(items, total, { page, limit });
   }
 
   async getOrderById(oid) {
@@ -167,3 +188,5 @@ export class OrderService {
     }
   }
 }
+
+export default OrderService;

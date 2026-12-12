@@ -3,9 +3,9 @@ import { OrderService } from '../services/order.service.js';
 const orderService = new OrderService();
 
 export class OrderController {
-  static async getAll(_req, res) {
+  static async getAll(req, res) {
     try {
-      const orders = await orderService.getAllOrders();
+      const orders = await orderService.getAllOrders(req.query);
       return res.status(200).json({ status: 'success', payload: orders });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ status: 'error', message: error.message });

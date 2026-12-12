@@ -3,11 +3,12 @@ import request from 'supertest';
 import app from '../src/app.js';
 
 describe('Users API — /api/users', () => {
-  it('GET /api/users devuelve 200 y un arreglo en payload', async () => {
-    const res = await request(app).get('/api/users');
+  it('GET /api/users devuelve 200 y lista paginada en payload', async () => {
+    const res = await request(app).get('/api/users?page=1&limit=10');
     expect(res.status).to.equal(200);
     expect(res.body).to.have.property('status', 'success');
-    expect(res.body).to.have.property('payload').that.is.an('array');
+    expect(res.body.payload).to.have.property('items').that.is.an('array');
+    expect(res.body.payload).to.have.property('pagination').that.is.an('object');
   });
 
   it('POST /api/users crea usuario válido con 201 y oculta password', async () => {

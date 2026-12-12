@@ -1,19 +1,33 @@
-# ShipNow API — Pre-entrega Módulo 6 (Testing funcional)
+# ShipNow API — Pre-entrega Módulo 8 (Performance, escalabilidad y Docker)
 
-API backend de **ShipNow** desarrollada con Node.js, Express y MongoDB/Mongoose, con sistema de logging estructurado mediante Winston, documentación interactiva con **Swagger UI** en `/api/docs` y suite de pruebas funcionales con **Mocha**, **Chai** y **Supertest**.
+API backend de **ShipNow** desarrollada con Node.js, Express y MongoDB/Mongoose, con manejo centralizado de errores, logging en Winston, documentación en Swagger UI (`/api/docs`), carga de archivos con Multer, pruebas funcionales con Mocha/Chai/Supertest y contenedorización con Docker.
+
+- **Repositorio:** `https://github.com/nocheselva/backend3_Preentrega8.git`
 
 ## Requisitos previos
 
-- Node.js (versión 18 o superior recomendada)
-- Cuenta o instancia de MongoDB (por ejemplo, MongoDB Atlas)
-- Archivo `.env` configurado a partir de `.env.example`
+- **Node.js** (v20 o v22 recomendado)
+- **MongoDB** (local o clúster en la nube)
+- **Docker** (opcional si ejecutas en local con Node.js; necesario para construir y levantar la imagen)
+- Archivos de entorno configurados a partir de `.env.example`
 
-## Variables de entorno
+## Variables de entorno y puerto
 
-Crea un archivo `.env` en la raíz del proyecto con las siguientes variables:
+Crea tu archivo `.env` tomando como base `.env.example` (y si usas una base separada para pruebas, configura `TEST_MONGODB_URI` o `.env.test`):
 
-```env
-PORT=8080
-MONGODB_URI=mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/shipnow?retryWrites=true&w=majority
-TEST_MONGODB_URI=mongodb+srv://<usuario>:<password>@<cluster>.mongodb.net/shipnow_test?retryWrites=true&w=majority
-NODE_ENV=development
+- `NODE_ENV`: entorno de ejecución (`development`, `test` o `production`).
+- `PORT`: puerto HTTP en el que escucha la API (por defecto `8080`).
+- `MONGODB_URI`: URI de conexión a MongoDB para desarrollo y producción.
+- `TEST_MONGODB_URI`: URI de conexión a MongoDB para la suite de pruebas.
+- `JWT_SECRET`: clave secreta para firma/verificación de tokens JWT (obligatoria en `production`).
+- `LOG_LEVEL`: nivel de logs de Winston (`debug`, `http`, `info`, `warning`, `error`, `fatal`).
+- `EXTERNAL_SERVICE_URL`: URL base de servicios externos integrados (si aplica).
+- `RESTRICT_INTERNAL_ENDPOINTS_IN_PROD`: `true` o `false` para restringir o habilitar endpoints internos en `production`.
+
+Al iniciar, la aplicación valida las variables críticas mediante `src/config/env.config.js` y **no arranca** si falta alguna variable obligatoria para el entorno activo, mostrando un mensaje de error claro.
+
+## Cómo correr la API localmente
+
+1. Instala dependencias:
+   ```bash
+   npm install

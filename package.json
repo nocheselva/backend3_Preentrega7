@@ -1,7 +1,7 @@
 {
   "name": "shipnow-api",
   "version": "1.0.0",
-  "description": "ShipNow API - Backend III Pre-entrega 1",
+  "description": "ShipNow API - Backend III Pre-entrega 8",
   "main": "src/server.js",
   "type": "module",
   "scripts": {

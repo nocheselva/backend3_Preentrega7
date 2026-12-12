@@ -5,8 +5,10 @@ const productService = new ProductService();
 export class ProductController {
   static async getAll(req, res) {
     try {
-      const onlyAvailable = req.query.available === 'true';
-      const products = await productService.getAllProducts({ onlyAvailable });
+      const products = await productService.getAllProducts({
+        ...req.query,
+        onlyAvailable: req.query.available === 'true',
+      });
       return res.status(200).json({ status: 'success', payload: products });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ status: 'error', message: error.message });

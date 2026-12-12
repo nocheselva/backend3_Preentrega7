@@ -5,6 +5,7 @@ import { UserModel } from '../models/user.model.js';
 import { USER_ROLES, USER_DOCUMENT_TYPES } from '../constants/index.js';
 import { AppError } from '../errors/app.error.js';
 import { removeUploadedFile, buildFileMetadata } from '../config/multer.config.js';
+import { parsePaginationQuery, buildPaginatedResponse } from '../utils/pagination.js';
 import { logger } from '../config/logger.js';
 
 export class UserService {
@@ -12,8 +13,29 @@ export class UserService {
     this.userRepository = new UserRepository();
   }
 
-  async getAllUsers() {
-    return await this.userRepository.getAll();
+  async getAllUsers(query = {}) {
+    const { page, limit, skip } = parsePaginationQuery(query);
+    const filter = { isActive: true };
+
+    if (query.role && Object.values(USER_ROLES).includes(query.role)) {
+      filter.role = query.role;
+    }
+
+    if (typeof this.userRepository.findPaginated === 'function') {
+      return this.userRepository.findPaginated(filter, { skip, limit, page });
+    }
+
+    const [items, total] = await Promise.all([
+      UserModel.find(filter)
+        .select('-password')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      UserModel.countDocuments(filter),
+    ]);
+
+    return buildPaginatedResponse(items, total, { page, limit });
   }
 
   async getUserById(id) {

@@ -1,16 +1,35 @@
 import { ProductRepository } from '../repositories/product.repository.js';
+import { ProductModel } from '../models/product.model.js';
 import { PRODUCT_STATUS } from '../constants/index.js';
+import { parsePaginationQuery, buildPaginatedResponse } from '../utils/pagination.js';
 
 export class ProductService {
   constructor() {
     this.productRepository = new ProductRepository();
   }
 
-  async getAllProducts({ onlyAvailable = false } = {}) {
+  async getAllProducts(query = {}) {
+    const onlyAvailable = query === true || query?.onlyAvailable === true || query?.available === 'true';
+    const { page, limit, skip } = parsePaginationQuery(typeof query === 'object' ? query : {});
+
     const filter = onlyAvailable
       ? { status: PRODUCT_STATUS.AVAILABLE, stock: { $gt: 0 } }
-      : {};
-    return await this.productRepository.getAll(filter);
+      : { status: { $ne: PRODUCT_STATUS.DISCONTINUED } };
+
+    if (typeof query === 'object' && query?.category) {
+      filter.category = String(query.category).trim();
+    }
+
+    if (typeof this.productRepository.findPaginated === 'function') {
+      return this.productRepository.findPaginated(filter, { skip, limit, page });
+    }
+
+    const [items, total] = await Promise.all([
+      ProductModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      ProductModel.countDocuments(filter),
+    ]);
+
+    return buildPaginatedResponse(items, total, { page, limit });
   }
 
   async getProductById(id) {
